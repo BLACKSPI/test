@@ -17,17 +17,11 @@ import { Badge } from "@/components/ui/badge";
 import type { Transaction } from "@/lib/types";
 import { getCategoryIcon } from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { formatDate, formatCurrency } from "@/lib/utils";
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
 }
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
-};
 
 export default function RecentTransactions({ transactions }: RecentTransactionsProps) {
   const recentTransactions = transactions.slice(0, 5);
@@ -57,7 +51,7 @@ export default function RecentTransactions({ transactions }: RecentTransactionsP
                         <div>
                           <p className="font-medium">{transaction.description}</p>
                           <p className="text-sm text-muted-foreground">
-                            {transaction.date.toLocaleDateString()}
+                            {formatDate(transaction.date)}
                           </p>
                         </div>
                       </div>

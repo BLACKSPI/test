@@ -1,5 +1,5 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
 interface KpiCardProps {
@@ -8,13 +8,6 @@ interface KpiCardProps {
   icon: LucideIcon;
   isAccent?: boolean;
 }
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
-};
 
 export default function KpiCard({ title, value, icon: Icon, isAccent = false }: KpiCardProps) {
   return (

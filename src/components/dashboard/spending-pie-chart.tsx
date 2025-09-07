@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useState, useEffect } from "react";
 import { Pie, PieChart, Cell } from "recharts";
 import type { Transaction } from "@/lib/types";
 
@@ -35,7 +36,51 @@ interface SpendingPieChartProps {
 }
 
 export default function SpendingPieChart({ transactions }: SpendingPieChartProps) {
+  const [statisticsData, setStatisticsData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    async function fetchStatistics() {
+      try {
+        const response = await fetch('/api/statistics');
+        if (!response.ok) {
+          throw new Error('Failed to fetch statistics');
+        }
+        
+        const data = await response.json();
+        setStatisticsData(data);
+      } catch (error) {
+        console.error('Error fetching statistics:', error);
+        // Fall back to client-side calculation if API fails
+        setStatisticsData(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+    
+    fetchStatistics();
+  }, [transactions]); // Refresh when transactions change
+  
   const { chartData, chartConfig } = React.useMemo(() => {
+    // If we have statistics from the API, use those
+    if (statisticsData?.categories) {
+      const data = statisticsData.categories.map((item: any) => ({
+        category: item.category,
+        total: item.amount,
+      }));
+      
+      const config: ChartConfig = {};
+      data.forEach((item: any, index: number) => {
+        config[item.category] = {
+          label: item.category,
+          color: chartColors[index % chartColors.length],
+        };
+      });
+      
+      return { chartData: data, chartConfig: config };
+    }
+    
+    // Otherwise fall back to client-side calculation
     const spendingByCategory: { [key: string]: number } = {};
     transactions.forEach((t) => {
       spendingByCategory[t.category] = (spendingByCategory[t.category] || 0) + t.amount;
@@ -57,9 +102,23 @@ export default function SpendingPieChart({ transactions }: SpendingPieChartProps
     });
 
     return { chartData: data, chartConfig: config };
-  }, [transactions]);
+  }, [transactions, statisticsData]);
   
-  if (transactions.length === 0) {
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Spending by Category</CardTitle>
+          <CardDescription>Loading your spending data...</CardDescription>
+        </CardHeader>
+        <CardContent className="flex h-[250px] items-center justify-center">
+          <p className="text-muted-foreground">Loading...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  if (transactions.length === 0 && (!statisticsData || statisticsData.categories.length === 0)) {
     return (
        <Card>
         <CardHeader>
@@ -96,7 +155,7 @@ export default function SpendingPieChart({ transactions }: SpendingPieChartProps
               innerRadius={60}
               strokeWidth={5}
             >
-               {chartData.map((entry, index) => (
+               {chartData.map((entry: {category: string, total: number}, index: number) => (
                 <Cell key={`cell-${index}`} fill={chartConfig[entry.category]?.color} />
               ))}
             </Pie>

@@ -25,6 +25,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import type { Category, Transaction } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 const expenseSchema = z.object({
   description: z.string().min(1, "Description is required"),
@@ -43,6 +44,9 @@ interface AddExpenseDialogProps {
 
 export function AddExpenseDialog({ children, categories, onAddTransaction }: AddExpenseDialogProps) {
   const [open, setOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  
   const {
     register,
     handleSubmit,
@@ -56,10 +60,45 @@ export function AddExpenseDialog({ children, categories, onAddTransaction }: Add
     },
   });
 
-  const onSubmit = (data: ExpenseFormData) => {
-    onAddTransaction(data);
-    reset();
-    setOpen(false);
+  const onSubmit = async (data: ExpenseFormData) => {
+    try {
+      setIsSubmitting(true);
+      
+      // First, save to the database
+      const response = await fetch('/api/expenses', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to save expense');
+      }
+      
+      const savedExpense = await response.json();
+      
+      // Then update the UI
+      onAddTransaction(data);
+      
+      toast({
+        title: "Expense added",
+        description: `${data.description} for ${data.amount} added successfully.`,
+      });
+      
+      reset();
+      setOpen(false);
+    } catch (error) {
+      console.error('Error saving expense:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save expense. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -119,7 +158,9 @@ export function AddExpenseDialog({ children, categories, onAddTransaction }: Add
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit">Save Expense</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Expense"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -23,7 +23,7 @@ export default function DashboardHeader({
     <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 md:px-6 z-10">
       <div className="flex items-center gap-2">
         <Rocket className="h-6 w-6 text-primary" />
-        <h1 className="text-xl font-bold font-headline">BudgetFlow</h1>
+        <h1 className="text-xl font-bold font-headline">KES BudgetFlow</h1>
       </div>
       <div className="ml-auto flex items-center gap-2">
         <ManageBudgetsDialog 
